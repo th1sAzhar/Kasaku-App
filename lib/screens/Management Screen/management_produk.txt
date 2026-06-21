@@ -1,0 +1,210 @@
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:google_fonts/google_fonts.dart';
+
+class ProductPage extends StatefulWidget {
+  const ProductPage({super.key});
+
+  @override
+  _ProductPageState createState() => _ProductPageState();
+}
+
+class _ProductPageState extends State<ProductPage> {
+  TextEditingController searchController = TextEditingController();
+  List<Map<String, String>> products = [];
+
+  final String apiUrl = 'http://92.112.192.30/app/get_products.php'; // URL untuk mengambil data produk
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchProducts(); // Ambil data produk dari server saat halaman pertama kali dibuka
+  }
+
+  // Fungsi untuk mengambil produk dari server
+  Future<void> _fetchProducts() async {
+    try {
+      final response = await http.get(Uri.parse(apiUrl));
+
+      if (response.statusCode == 200) {
+        var data = json.decode(response.body);
+        
+        // Debugging: cek respons data dari server
+        print('Data dari server: $data');
+
+        if (data['status'] == 'success') {
+          setState(() {
+            // Update data produk ke dalam state
+            products = List<Map<String, String>>.from(
+              data['products'].map((item) => Map<String, String>.from(item))
+            );
+          });
+        } else {
+          print("Tidak ada produk ditemukan.");
+          setState(() {
+            products = []; // Jika tidak ada data, pastikan list kosong
+          });
+        }
+      } else {
+        throw Exception('Gagal memuat produk');
+      }
+    } catch (error) {
+      print("Error: $error");
+      setState(() {
+        products = []; // Tangani jika terjadi error, pastikan produk tetap kosong
+      });
+    }
+  }
+
+  // Fungsi untuk memuat ulang semua produk ketika tombol di klik
+  void _loadAllProducts() {
+    setState(() {
+      products = []; // Kosongkan data produk lama
+    });
+    _fetchProducts(); // Ambil data baru dari API
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Manajemen Produk'),
+        actions: <Widget>[
+          IconButton(
+            icon: const Icon(Icons.search),
+            onPressed: () {
+              showSearch(
+                context: context,
+                delegate: ProductSearchDelegate(products),
+              );
+            },
+          ),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
+          children: <Widget>[
+            ElevatedButton(
+              onPressed: _loadAllProducts, // Panggil fungsi untuk mengambil semua produk
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                fixedSize: const Size(200, 50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text(
+                'Ambil Semua Produk',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10), // Spasi antara tombol dan list produk
+            Expanded(
+              child: products.isEmpty
+                  ? Center(child: CircularProgressIndicator()) // Menampilkan loading saat data kosong
+                  : ListView.builder(
+                      itemCount: products.length,
+                      itemBuilder: (context, index) {
+                        var product = products[index];
+                        return Card(
+                          child: ListTile(
+                            title: Text(product['name']!),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Harga: Rp ${product['price']}'),
+                                Text('Stok: ${product['stock']}'),
+                                Text('Deskripsi: ${product['description']}'),
+                              ],
+                            ),
+                            trailing: IconButton(
+                              icon: Icon(Icons.add),
+                              onPressed: () {
+                                // Fungsi untuk menambah stok bisa diaktifkan nanti
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ProductSearchDelegate extends SearchDelegate {
+  final List<Map<String, String>> products;
+
+  ProductSearchDelegate(this.products);
+
+  @override
+  List<Widget> buildActions(BuildContext context) {
+    return [
+      IconButton(
+        icon: const Icon(Icons.clear),
+        onPressed: () {
+          query = '';
+        },
+      ),
+    ];
+  }
+
+  @override
+  Widget buildLeading(BuildContext context) {
+    return IconButton(
+      icon: const Icon(Icons.arrow_back),
+      onPressed: () {
+        close(context, null);
+      },
+    );
+  }
+
+  @override
+  Widget buildResults(BuildContext context) {
+    var result = products
+        .where((product) => product['name']!
+            .toLowerCase()
+            .contains(query.toLowerCase()))
+        .toList();
+
+    return ListView.builder(
+      itemCount: result.length,
+      itemBuilder: (context, index) {
+        var product = result[index];
+        return ListTile(
+          title: Text(product['name']!),
+          subtitle: Text('Rp ${product['price']} - Stok: ${product['stock']}'),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget buildSuggestions(BuildContext context) {
+    var suggestions = products
+        .where((product) => product['name']!
+            .toLowerCase()
+            .contains(query.toLowerCase()))
+        .toList();
+
+    return ListView.builder(
+      itemCount: suggestions.length,
+      itemBuilder: (context, index) {
+        var product = suggestions[index];
+        return ListTile(
+          title: Text(product['name']!),
+          subtitle: Text('Rp ${product['price']} - Stok: ${product['stock']}'),
+        );
+      },
+    );
+  }
+}

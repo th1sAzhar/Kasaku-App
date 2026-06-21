@@ -1,0 +1,8 @@
+POST http://92.112.192.30/api/create_user.php
+Content-Type: application/json
+
+{
+  "nama": "John Doe",
+  "email": "john@example.com",
+  "password": "securepassword"
+}

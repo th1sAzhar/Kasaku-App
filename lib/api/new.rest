@@ -1,0 +1,30 @@
+### Uji Create User
+POST http://92.112.192.30/api/create_user.php HTTP/1.1
+Content-Type: application/json
+
+{
+  "nama": "John Doe",
+  "email": "johndoe@example.com",
+  "password": "kepodeh123",
+  "phone": "081234567890"
+}
+
+### Uji Login User
+POST http://92.112.192.30/api/login.php HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "johndoe@example.com",
+  "password": "kepodeh123"
+}
+
+
+POST http://92.112.192.30/api/save_user_data.php HTTP/1.1
+Content-Type: application/json
+
+{
+  "nama": "Azhar Indrawan",
+  "business_name": "My Business",
+  "business_field": "Retail",
+  "email": "email@example.com"
+}
